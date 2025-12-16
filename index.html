@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>好评速达 - AI智能生成</title>
+    <style>
+        /* 基础样式 */
+        body { font-family: 'PingFang SC', sans-serif; margin: 0; padding: 0; background-color: #f4f7f9; display: flex; flex-direction: column; min-height: 100vh; align-items: center; }
+        
+        /* --- 动态加载动画样式 --- */
+        #loading-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 80vh; width: 100%; }
+        
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #ff5722; /* 橙色环 */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .loading-text {
+            font-size: 16px;
+            color: #666;
+            animation: breathe 2s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        /* --- 动画结束 --- */
+
+        #content-container { width: 90%; max-width: 500px; padding: 20px; display: none; flex-direction: column; }
+        #review-box { background-color: white; border-radius: 16px; padding: 25px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05); font-size: 18px; line-height: 1.8; color: #333; position: relative; border-left: 5px solid #ff5722; }
+        
+        #copy-btn { width: 90%; max-width: 500px; margin-top: 30px; padding: 16px; background: linear-gradient(135deg, #ff8a65, #ff5722); color: white; border: none; border-radius: 50px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 15px rgba(255, 87, 34, 0.3); transition: transform 0.2s; }
+        #copy-btn:active { transform: scale(0.95); }
+
+        #copy-success { position: fixed; top: 20px; background-color: #333; color: white; padding: 12px 24px; border-radius: 50px; display: none; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+    <div id="copy-success">已成功复制到剪贴板！✨</div>
+
+    <div id="loading-container">
+        <div class="loader"></div>
+        <div class="loading-text">正在为您生成今日份好评文案，马上就好！🎉</div>
+    </div>
+    
+    <div id="content-container">
+        <div id="review-box"></div>
+        <button id="copy-btn">一键复制文案</button>
+    </div>
+
+    <script>
+    // 兼容性修复：使用旧版API和临时元素实现复制
+    function fallbackCopyTextToClipboard(text) {
+        // 创建一个临时的textarea元素
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        
+        // 确保它不在视线内
+        textArea.style.position = "fixed";
+        textArea.style.left = "-9999px";
+        textArea.style.top = "-9999px";
+        
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        try {
+            // 执行浏览器复制命令
+            const successful = document.execCommand('copy');
+            if (!successful) {
+                console.error('Fallback: 复制命令失败');
+                return false;
+            }
+            return true;
+        } catch (err) {
+            console.error('Fallback: 无法执行复制', err);
+            return false;
+        } finally {
+            document.body.removeChild(textArea);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const reviewBox = document.getElementById('review-box');
+        const loadingContainer = document.getElementById('loading-container');
+        const container = document.getElementById('content-container');
+        const copyBtn = document.getElementById('copy-btn');
+        const copySuccess = document.getElementById('copy-success');
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        const themeId = urlParams.get('theme_id') || 'T101';
+        
+        function fetchReview(id) {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    // 模拟 AI 文案数据，这里保持不变
+                    const reviews = {
+                        'T101': '今天跟朋友来吃这家火锅，体验感是真不错！牛油锅底香醇浓郁，吃完胃里暖暖的很舒服。服务员换盘子很勤快，看得出是用心在做服务，下次还会再来哒！💕',
+                        'T102': '哇塞，闻着味儿就走不动道了！肉串烤得外焦里嫩，炭火气超级足，一口下去满足感爆棚！老板很热情，冲着这烟火气和贴心服务也要给个五星好评！🍻',
+                        'T103': '她们家新出的水果茶绝了！每一口都是真料，口感清爽不腻。店里环境非常清新，拍照打卡超好看！关键是出杯速度快，不用排队等很久，赞赞赞！💯'
+                    };
+                    resolve(reviews[id] || '感谢支持！文案生成中...');
+                }, 2500);
+            });
+        }
+
+        fetchReview(themeId).then(text => {
+            loadingContainer.style.display = 'none';
+            container.style.display = 'flex';
+            reviewBox.innerText = text;
+        });
+
+        // 核心修复逻辑在这里
+        copyBtn.addEventListener('click', () => {
+            const text = reviewBox.innerText;
+
+            // 1. 尝试使用现代 API
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    copySuccess.style.display = 'block';
+                    setTimeout(() => copySuccess.style.display = 'none', 2000);
+                }).catch(() => {
+                    // 2. 如果现代 API 失败，使用兼容性方案
+                    if (fallbackCopyTextToClipboard(text)) {
+                        copySuccess.style.display = 'block';
+                        setTimeout(() => copySuccess.style.display = 'none', 2000);
+                    } else {
+                         alert('复制失败，请手动长按文案进行复制。');
+                    }
+                });
+            } else {
+                // 3. 如果浏览器不支持现代 API，直接使用兼容性方案
+                if (fallbackCopyTextToClipboard(text)) {
+                    copySuccess.style.display = 'block';
+                    setTimeout(() => copySuccess.style.display = 'none', 2000);
+                } else {
+                    alert('复制失败，请手动长按文案进行复制。');
+                }
+            }
+        });
+    });
+</script>
+</body>
+</html>
